@@ -1,0 +1,12 @@
+logs/*
+!logs/.gitkeep
+*.tmp
+*.temp
+*.bak
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+TestResults/
+coverage/

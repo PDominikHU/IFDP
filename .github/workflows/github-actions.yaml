@@ -1,0 +1,26 @@
+name: PowerShell CI Action
+run-name: ${{ github.actor }} is running CI actions.
+on: [push, pull_request]
+jobs:
+  pester-test:
+    name: Pester test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install Pester
+        shell: pwsh
+        run: Install-Module Pester -Force -Scope CurrentUser
+
+      - name: Perform a Pester test
+        shell: pwsh
+        run: Invoke-Pester ./tests
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+
+      - name: Run PSScriptAnalyzer
+        shell: pwsh
+        run: Invoke-ScriptAnalyzer -Path . -Recurse -EnableExit
