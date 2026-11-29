@@ -14,13 +14,13 @@ Describe "Write-ApplicationLog" {
     It "Creates the report file" {
         $path = Join-Path $TestDrive 'application.log'
         Test-Path -Path $path | Should-BeFalse
-        Write-ApplicationLog -Path $TestDrive\application.log -CriticalLevel "INFO" -Value "Lorem"
+        Write-ApplicationLog -Path $TestDrive\application.log -Level "INFO" -Value "Lorem"
         Test-Path -Path $path | Should-BeTrue
     }
 
     It "Writes one line"{
         $path = Join-Path $TestDrive 'application.log'
-        Write-ApplicationLog -Path $TestDrive\application.log -CriticalLevel "INFO" -Value "Lorem"
+        Write-ApplicationLog -Path $TestDrive\application.log -Level "INFO" -Value "Lorem"
         (Get-Content -Path $path).Count | Should-Be 1
     }
 

@@ -33,7 +33,5 @@ if (-not (Test-ValidFolder -Path $Path)) {
 
 Write-Information "Path validation successful." -InformationAction Continue
 
-Write-ApplicationLog -CriticalLevel "INFO" -Value "Ez egy Info"
-Write-ApplicationLog -CriticalLevel "WARNING" -Value "Ez egy Warning"
-Write-ApplicationLog -CriticalLevel "ERROR" -Value "Ez egy Error"
+Write-ApplicationLogError -Value "Kaki"
 
