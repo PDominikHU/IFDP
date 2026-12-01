@@ -19,9 +19,7 @@ function Get-Files {
     $FileCount = $File.Count
     ConvertTo-FileObject -File $File
     Write-ApplicationLogInfo -Value "File scanning completed. Found $FileCount"
-    
-} 
-
+}
 function ConvertTo-FileObject {
     param (
        [Parameter(Mandatory=$true)][object]$File
@@ -36,4 +34,4 @@ function ConvertTo-FileObject {
         }
         $FileObject
     }
-} 
+}

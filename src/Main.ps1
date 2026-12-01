@@ -26,6 +26,13 @@ catch {
     throw "Couldn't load module FileScanner.psm1"
 }
 
+try {
+    Import-Module $PSScriptRoot\Modules\FileCategorizer.psm1 -ErrorAction Stop
+}
+catch {
+    throw "Couldn't load module FileCategorizer.psm1"
+}
+
 
 Write-Information "Path: $Path" -InformationAction Continue
 Write-Information "Operation: $Operation" -InformationAction Continue
@@ -42,5 +49,10 @@ Write-Information "Path validation successful." -InformationAction Continue
 
 Write-ApplicationLogError -Value "Kaki"
 
-Get-Files -Path $Path
+$ReturnValue = Get-Files -Path $Path
+Get-FileCategory -Files $ReturnValue
+
+
+
+
 
