@@ -19,6 +19,13 @@ catch {
     throw "Couldn't load module Logger.psm1"
 }
 
+try {
+    Import-Module $PSScriptRoot\Modules\FileScanner.psm1 -ErrorAction Stop
+}
+catch {
+    throw "Couldn't load module FileScanner.psm1"
+}
+
 
 Write-Information "Path: $Path" -InformationAction Continue
 Write-Information "Operation: $Operation" -InformationAction Continue
@@ -34,4 +41,6 @@ if (-not (Test-ValidFolder -Path $Path)) {
 Write-Information "Path validation successful." -InformationAction Continue
 
 Write-ApplicationLogError -Value "Kaki"
+
+Get-Files -Path $Path
 

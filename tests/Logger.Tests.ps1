@@ -25,15 +25,3 @@ Describe "Write-ApplicationLog" {
     }
 
 }
-
-Describe "Write-ApplicationLogInfo" {
-
-}
-
-Describe "Write-ApplicationLogWarning" {
-
-}
-
-Describe "Write-ApplicationLogError" {
-
-}
