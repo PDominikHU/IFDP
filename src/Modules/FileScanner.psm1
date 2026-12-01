@@ -18,7 +18,7 @@ function Get-Files {
     }
     $FileCount = $File.Count
     ConvertTo-FileObject -File $File
-    Write-ApplicationLogInfo -Value "File scanning completed. Found $FileCount"
+    Write-ApplicationLogInfo -Value "File scanning completed. Found $FileCount file(s)"
 }
 function ConvertTo-FileObject {
     param (
@@ -35,3 +35,5 @@ function ConvertTo-FileObject {
         $FileObject
     }
 }
+
+Export-ModuleMember -Function Get-Files

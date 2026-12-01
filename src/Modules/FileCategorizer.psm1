@@ -1,19 +1,39 @@
+Import-Module (Join-Path $PSScriptRoot "../Core/Logger.psm1")
 function Get-FileCategory {
     param (
         [Parameter(Mandatory=$true)][object]$Files
     )
+    Write-ApplicationLogInfo -Value "Trying to read categories config."
     $DefaultPath = Join-Path $PSScriptRoot "../../config/file-categories.json"
-    $JsonValue = Get-Content $DefaultPath -Raw | ConvertFrom-Json
+    try {
+        $JsonValue = Get-Content $DefaultPath -Raw | ConvertFrom-Json -ErrorAction Stop
+    }
+    catch {
+        Write-ApplicationLogError -Value "Categories config couldn't be read."
+        throw
+    }
     $Categories = $JsonValue.PSObject.Properties
+    Write-ApplicationLogInfo -Value "Categories config successfully read."
 
-    foreach ($File in $Files){
-        $File | Add-Member -MemberType NoteProperty -Name "Category" -Value "Other" -Force
-        foreach ($Category in $Categories){
-            if ($File.Extension -in $Category.Value){
-                $File | Add-Member -MemberType NoteProperty -Name "Category" -Value $Category.Name -Force
-                break
-            } 
+    Write-ApplicationLogInfo -Value "File categorization started"
+    try {
+        foreach ($File in $Files){
+            $File | Add-Member -MemberType NoteProperty -Name "Category" -Value "Other" -Force
+            foreach ($Category in $Categories){
+                if ($File.Extension -in $Category.Value){
+                    $File | Add-Member -MemberType NoteProperty -Name "Category" -Value $Category.Name -Force
+                    break
+                } 
+            }
         }
     }
+    catch {
+        Write-ApplicationLogError -Value "Categorization failed."
+        throw
+    }
+    $CategoryCount = $Files.Count
+    Write-ApplicationLogInfo -Value "Categorization completed. Processed: $CategoryCount files(s)"
     $Files
 }
+
+Export-ModuleMember -Function Get-FileCategory

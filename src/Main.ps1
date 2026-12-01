@@ -33,8 +33,15 @@ catch {
     throw "Couldn't load module FileCategorizer.psm1"
 }
 
+try {
+    Import-Module $PSScriptRoot\Modules\DuplicateFinder.psm1 -ErrorAction Stop
+}
+catch {
+    throw "Couldn't load module DuplicateFinder.psm1"
+}
 
-Write-Information "Path: $Path" -InformationAction Continue
+
+<#Write-Information "Path: $Path" -InformationAction Continue
 Write-Information "Operation: $Operation" -InformationAction Continue
 
 if (-not (Test-ValidPath -Path $Path)) {
@@ -51,8 +58,6 @@ Write-ApplicationLogError -Value "Kaki"
 
 $ReturnValue = Get-Files -Path $Path
 Get-FileCategory -Files $ReturnValue
-
-
-
-
-
+#>
+$ReturnValue = Get-Files -Path $Path
+Find-DuplicateFiles -Files $ReturnValue
