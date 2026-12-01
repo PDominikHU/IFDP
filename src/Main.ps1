@@ -40,9 +40,13 @@ catch {
     throw "Couldn't load module DuplicateFinder.psm1"
 }
 
+try {
+    Import-Module $PSScriptRoot\Modules\FileOrganizer.psm1 -ErrorAction Stop
+}
+catch {
+    throw "Couldn't load module FileOrganizer.psm1"
+}
 
-<#Write-Information "Path: $Path" -InformationAction Continue
-Write-Information "Operation: $Operation" -InformationAction Continue
 
 if (-not (Test-ValidPath -Path $Path)) {
     throw "Path does not exist: $Path"
@@ -52,12 +56,34 @@ if (-not (Test-ValidFolder -Path $Path)) {
     throw "Path is not a directory: $Path"
 }
 
-Write-Information "Path validation successful." -InformationAction Continue
+switch ($Operation) {
+    'Scan' {
+        Get-Files -Path $Path
+    }
 
-Write-ApplicationLogError -Value "Kaki"
+    'Categorize' {
+        $ReturnValue = Get-Files -Path $Path
+        if ($null -ne $ReturnValue) {
+            Get-FileCategory -Files $ReturnValue
+        }
+    }
 
-$ReturnValue = Get-Files -Path $Path
-Get-FileCategory -Files $ReturnValue
-#>
-$ReturnValue = Get-Files -Path $Path
-Find-DuplicateFiles -Files $ReturnValue
+    'FindDuplicates' {
+        $ReturnValue = Get-Files -Path $Path
+        if ($null -ne $ReturnValue) {
+            Find-DuplicateFiles -Files $ReturnValue
+        }
+    }
+
+    'Organize' {
+        $ReturnValue = Get-Files -Path $Path
+        if ($null -ne $ReturnValue) {
+            $CategoryReturn = Get-FileCategory -Files $ReturnValue
+            Move-OrganizedFiles -Files $CategoryReturn -Destination $Path
+        }
+    }
+
+    'Report' {
+        Write-Warning "Report operation is not implemented yet."
+    }
+}

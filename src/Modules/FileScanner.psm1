@@ -17,8 +17,9 @@ function Get-Files {
         return
     }
     $FileCount = $File.Count
-    ConvertTo-FileObject -File $File
+    $FileObjects = ConvertTo-FileObject -File $File
     Write-ApplicationLogInfo -Value "File scanning completed. Found $FileCount file(s)"
+    $FileObjects
 }
 function ConvertTo-FileObject {
     param (
