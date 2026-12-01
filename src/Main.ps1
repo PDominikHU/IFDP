@@ -47,6 +47,13 @@ catch {
     throw "Couldn't load module FileOrganizer.psm1"
 }
 
+try {
+    Import-Module $PSScriptRoot\Modules\ReportGenerator.psm1 -ErrorAction Stop
+}
+catch {
+    throw "Couldn't load module ReportGenerator.psm1"
+}
+
 
 if (-not (Test-ValidPath -Path $Path)) {
     throw "Path does not exist: $Path"
@@ -84,6 +91,10 @@ switch ($Operation) {
     }
 
     'Report' {
-        Write-Warning "Report operation is not implemented yet."
+        $ReturnValue = Get-Files -Path $Path
+        if ($null -ne $ReturnValue) {
+            $CategoryReturn = Get-FileCategory -Files $ReturnValue
+            New-FileReport -Files $CategoryReturn
+        }
     }
 }
