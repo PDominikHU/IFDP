@@ -39,11 +39,4 @@ param (
     [Parameter()][string]$FileOutput = "report.json"
 )
 
-try {
-    & "$PSScriptRoot\src\Main.ps1" -Path $Path -Operation $Operation -Format $Format -FileOutput $FileOutput -WhatIf:$WhatIfPreference -Verbose:$VerbosePreference
-    $global:LASTEXITCODE = 0
-}
-catch {
-    $global:LASTEXITCODE = 1
-    throw
-}
+& "$PSScriptRoot\src\Main.ps1" -Path $Path -Operation $Operation -Format $Format -FileOutput $FileOutput -WhatIf:$WhatIfPreference -Verbose:$VerbosePreference

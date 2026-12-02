@@ -48,7 +48,7 @@ JSON and HTML include overall statistics and category statistics. CSV contains t
 
 `Organize` stores each original and organized file path in `Organized/.undo.json`. Run `Rollback` with the same folder path to restore the moved files. Empty category folders and the rollback history file remain. Rollback skips files if the original path is already occupied. Use `-WhatIf` to preview the restore.
 
-Add `-Verbose` to display details about module loading, validation, the selected operation, and its elapsed time. The launcher sets `$LASTEXITCODE` to `0` after a successful operation and `1` when an operation fails. Failures still produce a PowerShell error, so they remain visible in the console.
+Add `-Verbose` to display details about module loading, validation, the selected operation, and its elapsed time.
 
 `FindDuplicates` returns one object per duplicate-content group with its hash, file count, and file paths. Each operation's elapsed time is written to the application log in milliseconds. The selected input directory must be readable; `Organize` and `Rollback` also require write access. For `Report`, the output directory must already exist and be writable.
 
