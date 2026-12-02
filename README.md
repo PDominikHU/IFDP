@@ -17,14 +17,14 @@ List files, categorize them, find duplicates, organize files, restore an organiz
 
 `Operation` can be one of:
 
-| Operation | Description |
-|---|---|
-| `Scan` | Lists files in the selected folder. |
-| `Categorize` | Assigns a category to each file. |
-| `FindDuplicates` | Finds files with matching content hashes. |
-| `Organize` | Moves files into category folders under `Organized`. |
-| `Rollback` | Restores files moved by `Organize`. |
-| `Report` | Creates and exports a summary report. |
+| Operation        | Description                                          |
+| ---------------- | ---------------------------------------------------- |
+| `Scan`           | Lists files in the selected folder.                  |
+| `Categorize`     | Assigns a category to each file.                     |
+| `FindDuplicates` | Finds files with matching content hashes.            |
+| `Organize`       | Moves files into category folders under `Organized`. |
+| `Rollback`       | Restores files moved by `Organize`.                  |
+| `Report`         | Creates and exports a summary report.                |
 
 Some examples:
 
@@ -46,6 +46,8 @@ For `Report`, `Format` accepts `JSON`, `CSV`, or `HTML` and defaults to `JSON`. 
 JSON and HTML include overall statistics and category statistics. CSV contains the per-category rows.
 
 `Organize` stores each original and organized file path in `Organized/.undo.json`. Run `Rollback` with the same folder path to restore the moved files. Empty category folders and the rollback history file remain. Rollback skips files if the original path is already occupied. Use `-WhatIf` to preview the restore.
+
+`FindDuplicates` returns one object per duplicate-content group with its hash, file count, and file paths. Each operation's elapsed time is written to the application log in milliseconds. The selected input directory must be readable; `Organize` and `Rollback` also require write access. For `Report`, the output directory must already exist and be writable.
 
 ## Config
 

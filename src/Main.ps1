@@ -4,7 +4,9 @@ Runs a selected file-processing operation.
 
 .DESCRIPTION
 Internal entry point invoked by Start.ps1. Supports previewing operations that
-write files by forwarding -WhatIf to the responsible command.
+write files by forwarding -WhatIf to the responsible command. Logs module-load
+and validation errors with their details, checks input and output access, and
+records elapsed time for each selected operation.
 
 .PARAMETER Path
 Directory to process.
@@ -32,108 +34,157 @@ param (
     [string]$Format = "JSON",
     [Parameter()][string]$FileOutput = "report.json"
 )
-try {
-    Import-Module $PSScriptRoot\Core\Validator.psm1 -ErrorAction Stop
-}
-catch {
-    throw "Couldn't load module Validator.psm1"
-}
+    $RequiredModules = @(
+        [PSCustomObject]@{ Name = 'Validator.psm1'; Path = (Join-Path $PSScriptRoot 'Core/Validator.psm1') }
+        [PSCustomObject]@{ Name = 'Logger.psm1'; Path = (Join-Path $PSScriptRoot 'Core/Logger.psm1') }
+        [PSCustomObject]@{ Name = 'FileScanner.psm1'; Path = (Join-Path $PSScriptRoot 'Modules/FileScanner.psm1') }
+        [PSCustomObject]@{ Name = 'FileCategorizer.psm1'; Path = (Join-Path $PSScriptRoot 'Modules/FileCategorizer.psm1') }
+        [PSCustomObject]@{ Name = 'DuplicateFinder.psm1'; Path = (Join-Path $PSScriptRoot 'Modules/DuplicateFinder.psm1') }
+        [PSCustomObject]@{ Name = 'FileOrganizer.psm1'; Path = (Join-Path $PSScriptRoot 'Modules/FileOrganizer.psm1') }
+        [PSCustomObject]@{ Name = 'ReportGenerator.psm1'; Path = (Join-Path $PSScriptRoot 'Modules/ReportGenerator.psm1') }
+        [PSCustomObject]@{ Name = 'ReportExporter.psm1'; Path = (Join-Path $PSScriptRoot 'Modules/ReportExporter.psm1') }
+    )
 
-try {
-    Import-Module $PSScriptRoot\Core\Logger.psm1 -ErrorAction Stop
-}
-catch {
-    throw "Couldn't load module Logger.psm1"
-}
+foreach ($RequiredModule in $RequiredModules) {
+    try {
+        Import-Module -Name $RequiredModule.Path -ErrorAction Stop
+    }
+    catch {
+        $ImportFailure = $_
+        $ErrorMessage = "Couldn't load module $($RequiredModule.Name) from '$($RequiredModule.Path)': $($ImportFailure.Exception.Message)"
 
-try {
-    Import-Module $PSScriptRoot\Modules\FileScanner.psm1 -ErrorAction Stop
-}
-catch {
-    throw "Couldn't load module FileScanner.psm1"
-}
+        if (Get-Command -Name Write-ApplicationLogError -ErrorAction SilentlyContinue) {
+            try {
+                Write-ApplicationLogError -Value $ErrorMessage
+            }
+            catch {
+                Write-Warning "Could not log the module import error: $($_.Exception.Message)"
+            }
+        }
 
-try {
-    Import-Module $PSScriptRoot\Modules\FileCategorizer.psm1 -ErrorAction Stop
+        throw [System.InvalidOperationException]::new($ErrorMessage, $ImportFailure.Exception)
+    }
 }
-catch {
-    throw "Couldn't load module FileCategorizer.psm1"
-}
-
-try {
-    Import-Module $PSScriptRoot\Modules\DuplicateFinder.psm1 -ErrorAction Stop
-}
-catch {
-    throw "Couldn't load module DuplicateFinder.psm1"
-}
-
-try {
-    Import-Module $PSScriptRoot\Modules\FileOrganizer.psm1 -ErrorAction Stop
-}
-catch {
-    throw "Couldn't load module FileOrganizer.psm1"
-}
-
-try {
-    Import-Module $PSScriptRoot\Modules\ReportGenerator.psm1 -ErrorAction Stop
-}
-catch {
-    throw "Couldn't load module ReportGenerator.psm1"
-}
-
-try {
-    Import-Module $PSScriptRoot\Modules\ReportExporter.psm1 -ErrorAction Stop
-}
-catch {
-    throw "Couldn't load module ReportExporter.psm1"
-}
-
 
 if (-not (Test-ValidPath -Path $Path)) {
-    throw "Path does not exist: $Path"
+    $ErrorMessage = "Path does not exist: $Path"
+    try { Write-ApplicationLogError -Value $ErrorMessage }
+    catch { Write-Warning "Could not log the path validation error: $($_.Exception.Message)" }
+    throw $ErrorMessage
 }
 
 if (-not (Test-ValidFolder -Path $Path)) {
-    throw "Path is not a directory: $Path"
+    $ErrorMessage = "Path is not a directory: $Path"
+    try { Write-ApplicationLogError -Value $ErrorMessage }
+    catch { Write-Warning "Could not log the path validation error: $($_.Exception.Message)" }
+    throw $ErrorMessage
 }
 
-switch ($Operation) {
-    'Scan' {
-        Get-ScannedFile -Path $Path
-    }
+if (-not (Test-Access -Path $Path -Access Read)) {
+    $ErrorMessage = "The current user does not have read access to directory: $Path"
+    try { Write-ApplicationLogError -Value $ErrorMessage }
+    catch { Write-Warning "Could not log the access validation error: $($_.Exception.Message)" }
+    throw $ErrorMessage
+}
 
-    'Categorize' {
-        $ReturnValue = Get-ScannedFile -Path $Path
-        if ($null -ne $ReturnValue) {
-            Get-FileCategory -Files $ReturnValue
+if (($Operation -eq 'Organize' -or $Operation -eq 'Rollback') -and -not $WhatIfPreference) {
+    if (-not (Test-Access -Path $Path -Access Write)) {
+        $ErrorMessage = "The current user does not have write access to directory: $Path"
+        try { Write-ApplicationLogError -Value $ErrorMessage }
+        catch { Write-Warning "Could not log the write access validation error: $($_.Exception.Message)" }
+        throw $ErrorMessage
+    }
+}
+
+if ($Operation -eq 'Report') {
+    try {
+        if ([string]::IsNullOrWhiteSpace($FileOutput)) {
+            throw 'The report output path cannot be empty.'
+        }
+
+        $FileOutput = [System.IO.Path]::GetFullPath($FileOutput)
+        if (Test-Path -LiteralPath $FileOutput -PathType Container) {
+            throw "The report output path refers to a directory: $FileOutput"
+        }
+
+        $OutputDirectory = Split-Path -Path $FileOutput -Parent
+        if (-not (Test-ValidFolder -Path $OutputDirectory)) {
+            throw "The report output directory does not exist: $OutputDirectory"
+        }
+
+        if (-not $WhatIfPreference) {
+            $WritablePath = if (Test-Path -LiteralPath $FileOutput -PathType Leaf) { $FileOutput } else { $OutputDirectory }
+            if (-not (Test-Access -Path $WritablePath -Access Write)) {
+                throw "The current user does not have write access to report output: $WritablePath"
+            }
         }
     }
+    catch {
+        $OutputError = $_
+        $ErrorMessage = "Invalid report output path '$FileOutput': $($OutputError.Exception.Message)"
+        try { Write-ApplicationLogError -Value $ErrorMessage }
+        catch { Write-Warning "Could not log the report path validation error: $($_.Exception.Message)" }
+        throw [System.ArgumentException]::new($ErrorMessage, $OutputError.Exception)
+    }
+}
 
-    'FindDuplicates' {
-        $ReturnValue = Get-ScannedFile -Path $Path
-        if ($null -ne $ReturnValue) {
-            Find-DuplicateFile -Files $ReturnValue
+$Stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+try {
+    switch ($Operation) {
+        'Scan' {
+            Get-ScannedFile -Path $Path
+        }
+
+        'Categorize' {
+            $ReturnValue = Get-ScannedFile -Path $Path
+            if ($null -ne $ReturnValue) {
+                Get-FileCategory -Files $ReturnValue
+            }
+        }
+
+        'FindDuplicates' {
+            $ReturnValue = Get-ScannedFile -Path $Path
+            if ($null -ne $ReturnValue) {
+                Find-DuplicateFile -Files $ReturnValue
+            }
+        }
+
+        'Organize' {
+            $ReturnValue = Get-ScannedFile -Path $Path
+            if ($null -ne $ReturnValue) {
+                $CategoryReturn = Get-FileCategory -Files $ReturnValue
+                Move-OrganizedFile -Files $CategoryReturn -Destination $Path -WhatIf:$WhatIfPreference
+            }
+        }
+
+        'Rollback' {
+            Undo-OrganizedFile -Destination $Path -WhatIf:$WhatIfPreference
+        }
+
+        'Report' {
+            $ReturnValue = Get-ScannedFile -Path $Path
+            if ($null -ne $ReturnValue) {
+                $CategoryReturn = Get-FileCategory -Files $ReturnValue
+                $ReportToExport = Get-FileReport -Files $CategoryReturn
+                Export-FileReport -Report $ReportToExport -Format $Format -FileOutput $FileOutput -WhatIf:$WhatIfPreference
+            }
         }
     }
-
-    'Organize' {
-        $ReturnValue = Get-ScannedFile -Path $Path
-        if ($null -ne $ReturnValue) {
-            $CategoryReturn = Get-FileCategory -Files $ReturnValue
-            Move-OrganizedFile -Files $CategoryReturn -Destination $Path -WhatIf:$WhatIfPreference
-        }
+}
+catch {
+    $OperationFailure = $_
+    $ErrorMessage = "Operation '$Operation' failed: $($OperationFailure.Exception.Message)"
+    try { Write-ApplicationLogError -Value $ErrorMessage }
+    catch { Write-Warning "Could not log the operation error: $($_.Exception.Message)" }
+    throw [System.InvalidOperationException]::new($ErrorMessage, $OperationFailure.Exception)
+}
+finally {
+    $Stopwatch.Stop()
+    $ElapsedMilliseconds = [Math]::Round($Stopwatch.Elapsed.TotalMilliseconds, 2)
+    try {
+        Write-ApplicationLogInfo -Value "Operation '$Operation' elapsed time: $ElapsedMilliseconds ms"
     }
-
-    'Rollback' {
-        Undo-OrganizedFile -Destination $Path -WhatIf:$WhatIfPreference
-    }
-
-    'Report' {
-        $ReturnValue = Get-ScannedFile -Path $Path
-        if ($null -ne $ReturnValue) {
-            $CategoryReturn = Get-FileCategory -Files $ReturnValue
-            $ReportToExport = Get-FileReport -Files $CategoryReturn
-            Export-FileReport -Report $ReportToExport -Format $Format -FileOutput $FileOutput -WhatIf:$WhatIfPreference
-        }
+    catch {
+        Write-Warning "Could not write operation timing to the application log: $($_.Exception.Message)"
     }
 }

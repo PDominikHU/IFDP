@@ -18,8 +18,10 @@ Describe "Find-DuplicateFile"{
         Set-Content -Path $TestDrive/Test3.txt -Value "Vmimas"
 
         $ReturnValue = Get-ScannedFile -Path $TestDrive
-        $DupReturn = Find-DuplicateFile -Files $ReturnValue
-        $DupReturn.Count | Should-Be 2
+        $DupReturn = @(Find-DuplicateFile -Files $ReturnValue)
+        $DupReturn.Count | Should-Be 1
+        $DupReturn[0].FileCount | Should-Be 2
+        $DupReturn[0].FilePaths.Count | Should-Be 2
     }
     It "No duplicates found"{
         New-Item -Path $TestDrive -Name "Test.txt" -ItemType File
@@ -30,7 +32,7 @@ Describe "Find-DuplicateFile"{
         Set-Content -Path $TestDrive/Test3.txt -Value "Vmimas"
 
         $ReturnValue = Get-ScannedFile -Path $TestDrive
-        $DupReturn = Find-DuplicateFile -Files $ReturnValue
+        $DupReturn = @(Find-DuplicateFile -Files $ReturnValue)
         $DupReturn.Count | Should-Be 0
     }
 
@@ -43,8 +45,9 @@ Describe "Find-DuplicateFile"{
         $Files = Get-ScannedFile -Path $TestDrive
         $Duplicates = @(Find-DuplicateFile -Files $Files)
 
-        $Duplicates.Count | Should-Be 2
-        ($Duplicates -contains (Join-Path $TestDrive "First.txt")) | Should-BeTrue
-        ($Duplicates -contains (Join-Path $TestDrive "Second.txt")) | Should-BeTrue
+        $Duplicates.Count | Should-Be 1
+        $Duplicates[0].FileCount | Should-Be 2
+        ($Duplicates[0].FilePaths -contains (Join-Path $TestDrive "First.txt")) | Should-BeTrue
+        ($Duplicates[0].FilePaths -contains (Join-Path $TestDrive "Second.txt")) | Should-BeTrue
     }
 }
