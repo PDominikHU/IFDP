@@ -4,15 +4,15 @@ function Export-FileReport {
         [Parameter()]
         [ValidateSet('JSON','CSV','HTML')]
         [string]$Format = "JSON",
-        [Parameter(Mandatory=$true)][string]$Path
+        [Parameter(Mandatory=$true)][string]$FileOutput
     )
     switch($Format){
         'JSON'{
             $Converted = $Report | ConvertTo-Json -Depth 5
-            Set-Content -Path $Path -Value $Converted
+            Set-Content -Path $FileOutput -Value $Converted
         }
         'CSV'{
-            $Report.Categories | Export-Csv -Path $Path -NoTypeInformation -Delimiter ';'
+            $Report.Categories | Export-Csv -Path $FileOutput -NoTypeInformation -Delimiter ';'
         }
         'HTML'{
             $Header = 
@@ -27,7 +27,7 @@ function Export-FileReport {
             <h2>Category Statistics</h2>
 "@
             $HTMLReport = $Report.Categories | ConvertTo-Html ` -Title "File Processing Report" ` -PreContent $Header
-            Set-Content -Path $Path -Value $HTMLReport
+            Set-Content -Path $FileOutput -Value $HTMLReport
         }
     }
 }

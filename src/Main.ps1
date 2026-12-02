@@ -1,9 +1,13 @@
-[CmdletBinding()]
+[CmdletBinding(SupportsShouldProcess = $true)]
 param (
     [Parameter(Mandatory=$true)][string]$Path,
     [Parameter(Mandatory=$true)]
     [ValidateSet('Scan','Categorize','FindDuplicates','Organize','Report')]
-    [string]$Operation
+    [string]$Operation,
+    [Parameter()]
+    [ValidateSet('JSON','CSV','HTML')]
+    [string]$Format = "JSON",
+    [Parameter()][string]$FileOutput = "report.json"
 )
 try {
     Import-Module $PSScriptRoot\Core\Validator.psm1 -ErrorAction Stop
@@ -54,6 +58,13 @@ catch {
     throw "Couldn't load module ReportGenerator.psm1"
 }
 
+try {
+    Import-Module $PSScriptRoot\Modules\ReportExporter.psm1 -ErrorAction Stop
+}
+catch {
+    throw "Couldn't load module ReportExporter.psm1"
+}
+
 
 if (-not (Test-ValidPath -Path $Path)) {
     throw "Path does not exist: $Path"
@@ -86,7 +97,7 @@ switch ($Operation) {
         $ReturnValue = Get-Files -Path $Path
         if ($null -ne $ReturnValue) {
             $CategoryReturn = Get-FileCategory -Files $ReturnValue
-            Move-OrganizedFiles -Files $CategoryReturn -Destination $Path
+            Move-OrganizedFiles -Files $CategoryReturn -Destination $Path -WhatIf:$WhatIfPreference
         }
     }
 
@@ -94,7 +105,8 @@ switch ($Operation) {
         $ReturnValue = Get-Files -Path $Path
         if ($null -ne $ReturnValue) {
             $CategoryReturn = Get-FileCategory -Files $ReturnValue
-            New-FileReport -Files $CategoryReturn
+            $ReportToExport = New-FileReport -Files $CategoryReturn
+            Export-FileReport -Report $ReportToExport -Format $Format -FileOutput $FileOutput
         }
     }
 }
