@@ -18,6 +18,9 @@ Report format: JSON, CSV, or HTML. Used by Report; defaults to JSON.
 .PARAMETER FileOutput
 Report output path. Used by Report; defaults to report.json in the current directory.
 
+.PARAMETER Verbose
+Displays detailed progress and validation messages.
+
 .EXAMPLE
 .\Start.ps1 -Path .\data -Operation Scan
 
@@ -36,4 +39,11 @@ param (
     [Parameter()][string]$FileOutput = "report.json"
 )
 
-& "$PSScriptRoot\src\Main.ps1" -Path $Path -Operation $Operation -Format $Format -FileOutput $FileOutput -WhatIf:$WhatIfPreference
+try {
+    & "$PSScriptRoot\src\Main.ps1" -Path $Path -Operation $Operation -Format $Format -FileOutput $FileOutput -WhatIf:$WhatIfPreference -Verbose:$VerbosePreference
+    $global:LASTEXITCODE = 0
+}
+catch {
+    $global:LASTEXITCODE = 1
+    throw
+}

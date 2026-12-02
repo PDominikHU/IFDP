@@ -20,6 +20,9 @@ Report format: JSON, CSV, or HTML. Defaults to JSON.
 .PARAMETER FileOutput
 Path where the report file is written. Defaults to report.json.
 
+.PARAMETER Verbose
+Displays detailed progress and validation messages.
+
 .EXAMPLE
 .\src\Main.ps1 -Path .\data -Operation Report -Format JSON -FileOutput .\report.json
 #>
@@ -46,6 +49,7 @@ param (
     )
 
 foreach ($RequiredModule in $RequiredModules) {
+    Write-Verbose "Loading module $($RequiredModule.Name)."
     try {
         Import-Module -Name $RequiredModule.Path -ErrorAction Stop
     }
@@ -65,6 +69,8 @@ foreach ($RequiredModule in $RequiredModules) {
         throw [System.InvalidOperationException]::new($ErrorMessage, $ImportFailure.Exception)
     }
 }
+
+Write-Verbose "Validating input directory '$Path'."
 
 if (-not (Test-ValidPath -Path $Path)) {
     $ErrorMessage = "Path does not exist: $Path"
@@ -97,6 +103,7 @@ if (($Operation -eq 'Organize' -or $Operation -eq 'Rollback') -and -not $WhatIfP
 }
 
 if ($Operation -eq 'Report') {
+    Write-Verbose "Validating $Format report output path '$FileOutput'."
     try {
         if ([string]::IsNullOrWhiteSpace($FileOutput)) {
             throw 'The report output path cannot be empty.'
@@ -129,6 +136,7 @@ if ($Operation -eq 'Report') {
 }
 
 $Stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+Write-Verbose "Starting operation '$Operation' for '$Path'."
 try {
     switch ($Operation) {
         'Scan' {
@@ -170,17 +178,20 @@ try {
             }
         }
     }
+    Write-Verbose "Operation '$Operation' completed successfully."
 }
 catch {
     $OperationFailure = $_
     $ErrorMessage = "Operation '$Operation' failed: $($OperationFailure.Exception.Message)"
     try { Write-ApplicationLogError -Value $ErrorMessage }
     catch { Write-Warning "Could not log the operation error: $($_.Exception.Message)" }
+    Write-Verbose "Operation '$Operation' failed: $($OperationFailure.Exception.Message)"
     throw [System.InvalidOperationException]::new($ErrorMessage, $OperationFailure.Exception)
 }
 finally {
     $Stopwatch.Stop()
     $ElapsedMilliseconds = [Math]::Round($Stopwatch.Elapsed.TotalMilliseconds, 2)
+    Write-Verbose "Operation '$Operation' elapsed time: $ElapsedMilliseconds ms."
     try {
         Write-ApplicationLogInfo -Value "Operation '$Operation' elapsed time: $ElapsedMilliseconds ms"
     }
