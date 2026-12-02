@@ -1,10 +1,10 @@
 # Intelligent File & Data Processor
 
-List files, categorize them, find duplicates, organize and make reports with Powershell.
+List files, categorize them, find duplicates, organize files, restore an organization, and export reports with PowerShell.
 
 ## Requirements
 
-- Powershell
+- PowerShell
 - Pester for tests
 
 ## Usage
@@ -13,14 +13,18 @@ List files, categorize them, find duplicates, organize and make reports with Pow
 .\Start.ps1 -Path <path> -Operation <operation>
 ```
 
-path = The folder you want the script to run in.
-operation = Choose one from the list:
-Scan = List all the files in the folder.
-Categorize = Assigns category to each file.
-FindDuplicates = Find duplicate files in the folder.
-Organize = Move the files into their category folder.
-Rollback = Restore files moved by Organize.
-Report = Creates a summary report of the files in the selected folder.
+`Path` is the folder to process. The scanner currently processes files directly inside that folder, not files in subfolders.
+
+`Operation` can be one of:
+
+| Operation | Description |
+|---|---|
+| `Scan` | Lists files in the selected folder. |
+| `Categorize` | Assigns a category to each file. |
+| `FindDuplicates` | Finds files with matching content hashes. |
+| `Organize` | Moves files into category folders under `Organized`. |
+| `Rollback` | Restores files moved by `Organize`. |
+| `Report` | Creates and exports a summary report. |
 
 Some examples:
 
@@ -33,10 +37,30 @@ Some examples:
 .\Start.ps1 -Path .\src -Operation Rollback -WhatIf
 .\Start.ps1 -Path .\src -Operation Rollback
 .\Start.ps1 -Path .\src -Operation Report
+.\Start.ps1 -Path .\src -Operation Report -Format HTML -FileOutput .\report.html
+.\Start.ps1 -Path .\src -Operation Report -Format CSV -FileOutput .\report.csv -WhatIf
 ```
+
+For `Report`, `Format` accepts `JSON`, `CSV`, or `HTML` and defaults to `JSON`. `FileOutput` defaults to `report.json`. Relative output paths are resolved from the current PowerShell working directory. `-WhatIf` previews report creation without writing or replacing the report file.
+
+JSON and HTML include overall statistics and category statistics. CSV contains the per-category rows.
 
 `Organize` stores each original and organized file path in `Organized/.undo.json`. Run `Rollback` with the same folder path to restore the moved files. Empty category folders and the rollback history file remain. Rollback skips files if the original path is already occupied. Use `-WhatIf` to preview the restore.
 
 ## Config
 
 There is a config file located `config/file-categories.json` where you can change what file extension goes in which category.
+
+## Test
+
+### Pester test
+
+```powershell
+Invoke-Pester ./tests
+```
+
+### PSScriptAnalyzer
+
+```powershell
+Invoke-ScriptAnalyzer -Path . -Recurse
+```

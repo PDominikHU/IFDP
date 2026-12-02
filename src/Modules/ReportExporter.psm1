@@ -1,4 +1,31 @@
 function Export-FileReport {
+    <#
+    .SYNOPSIS
+    Exports a file-processing report to JSON, CSV, or HTML.
+
+    .DESCRIPTION
+    Writes the report data to the requested output path. Use -WhatIf to preview
+    the export without creating or replacing the output file.
+
+    .PARAMETER Report
+    Report object returned by Get-FileReport.
+
+    .PARAMETER Format
+    Output format: JSON, CSV, or HTML. Defaults to JSON.
+
+    .PARAMETER FileOutput
+    Path of the report file to create or replace.
+
+    .OUTPUTS
+    None.
+
+    .EXAMPLE
+    Export-FileReport -Report $Report -Format JSON -FileOutput .\report.json
+
+    .EXAMPLE
+    Export-FileReport -Report $Report -Format HTML -FileOutput .\report.html -WhatIf
+    #>
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     param (
         [Parameter(Mandatory=$true)][PSCustomObject]$Report,
         [Parameter()]
@@ -9,13 +36,17 @@ function Export-FileReport {
     switch($Format){
         'JSON'{
             $Converted = $Report | ConvertTo-Json -Depth 5
-            Set-Content -Path $FileOutput -Value $Converted
+            if ($PSCmdlet.ShouldProcess($FileOutput, "Write JSON report")) {
+                Set-Content -LiteralPath $FileOutput -Value $Converted -ErrorAction Stop
+            }
         }
         'CSV'{
-            $Report.Categories | Export-Csv -Path $FileOutput -NoTypeInformation -Delimiter ';'
+            if ($PSCmdlet.ShouldProcess($FileOutput, "Write CSV report")) {
+                $Report.Categories | Export-Csv -LiteralPath $FileOutput -NoTypeInformation -Delimiter ';' -ErrorAction Stop
+            }
         }
         'HTML'{
-            $Header = 
+            $Header =
             @"
             <h1>File Processing Report</h1>
             <h2>General Statistics</h2>
@@ -27,7 +58,9 @@ function Export-FileReport {
             <h2>Category Statistics</h2>
 "@
             $HTMLReport = $Report.Categories | ConvertTo-Html ` -Title "File Processing Report" ` -PreContent $Header
-            Set-Content -Path $FileOutput -Value $HTMLReport
+            if ($PSCmdlet.ShouldProcess($FileOutput, "Write HTML report")) {
+                Set-Content -LiteralPath $FileOutput -Value $HTMLReport -ErrorAction Stop
+            }
         }
     }
 }

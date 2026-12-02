@@ -1,5 +1,23 @@
 Import-Module (Join-Path $PSScriptRoot "../Core/Logger.psm1")
-function Get-Files {
+function Get-ScannedFile {
+    <#
+    .SYNOPSIS
+    Lists files directly inside a directory.
+
+    .DESCRIPTION
+    Returns file metadata objects for files in the supplied directory. The scan
+    is not recursive; files in child directories are not included.
+
+    .PARAMETER Path
+    Directory to scan.
+
+    .OUTPUTS
+    PSCustomObject with Name, Length, LastWriteTime, Extension, and FullName properties.
+
+    .EXAMPLE
+    Get-ScannedFile -Path "C:\Data"
+    #>
+    [CmdletBinding()]
     param (
        [Parameter(Mandatory=$true)][string]$Path
     )
@@ -37,4 +55,4 @@ function ConvertTo-FileObject {
     }
 }
 
-Export-ModuleMember -Function Get-Files
+Export-ModuleMember -Function Get-ScannedFile

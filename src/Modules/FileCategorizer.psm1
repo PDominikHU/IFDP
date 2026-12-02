@@ -1,5 +1,25 @@
 Import-Module (Join-Path $PSScriptRoot "../Core/Logger.psm1")
 function Get-FileCategory {
+    <#
+    .SYNOPSIS
+    Assigns a configured category to each file object.
+
+    .DESCRIPTION
+    Reads extension-to-category mappings from config/file-categories.json and
+    adds a Category property to each input object. Unmatched extensions receive
+    the category Other. The function returns the updated objects.
+
+    .PARAMETER Files
+    One or more file objects with an Extension property.
+
+    .OUTPUTS
+    PSCustomObject with the original file properties and a Category property.
+
+    .EXAMPLE
+    $files = Get-ScannedFile -Path "C:\Data"
+    Get-FileCategory -Files $files
+    #>
+    [CmdletBinding()]
     param (
         [Parameter(Mandatory=$true)][object]$Files
     )
@@ -23,7 +43,7 @@ function Get-FileCategory {
                 if ($File.Extension -in $Category.Value){
                     $File | Add-Member -MemberType NoteProperty -Name "Category" -Value $Category.Name -Force
                     break
-                } 
+                }
             }
         }
     }

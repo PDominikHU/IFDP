@@ -1,5 +1,25 @@
 Import-Module (Join-Path $PSScriptRoot "../Core/Logger.psm1")
-function Find-DuplicateFiles {
+function Find-DuplicateFile {
+    <#
+    .SYNOPSIS
+    Finds files with identical content.
+
+    .DESCRIPTION
+    Calculates a file hash for each input object and returns paths belonging to
+    hash groups containing more than one file. Files that cannot be read are
+    logged and skipped.
+
+    .PARAMETER Files
+    One or more file objects with a FullName property.
+
+    .OUTPUTS
+    System.String containing paths to duplicate files.
+
+    .EXAMPLE
+    $files = Get-ScannedFile -Path "C:\Data"
+    Find-DuplicateFile -Files $files
+    #>
+    [CmdletBinding()]
     param (
         [Parameter(Mandatory=$true)][object]$Files
     )
@@ -7,7 +27,7 @@ function Find-DuplicateFiles {
     Write-ApplicationLogInfo -Value "Started finding duplicates."
     foreach ($File in $Files.FullName){
     try {
-        
+
             $Cucc += Get-FileHash $File -ErrorAction Stop
     }
     catch {
@@ -26,4 +46,4 @@ function Find-DuplicateFiles {
     $Duplicates.Group.Path
 }
 
-Export-ModuleMember -Function Find-DuplicateFiles
+Export-ModuleMember -Function Find-DuplicateFile

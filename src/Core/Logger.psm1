@@ -2,33 +2,39 @@ $DefaultLogPath = Join-Path $PSScriptRoot "../../logs/application.log"
 Import-Module (Join-Path $PSScriptRoot "Validator.psm1")
 
 function Write-ApplicationLog {
-<#
-.SYNOPSIS
-   rovid Lorem
-.DESCRIPTION
-   Hosszu Lorem
-.PARAMETER Path
-   Path Lorem
-.PARAMETER Level
-   Level Lorem
-.PARAMETER Value
-   Value Lorem
-.OUTPUTS
-   System.Boolean
-.EXAMPLE
-   Test-ValidPath -Path "C:\Users"
+    <#
+    .SYNOPSIS
+    Writes a timestamped application log entry.
 
-   Returns True if path exists, otherwise False.
-#>
+    .DESCRIPTION
+    Creates the parent directory and log file if needed, then appends one line
+    containing the timestamp, severity level, and message.
+
+    .PARAMETER Path
+    Log file path. Defaults to logs/application.log in the project.
+
+    .PARAMETER Level
+    Entry severity: INFO, WARNING, or ERROR.
+
+    .PARAMETER Value
+    Message text to write.
+
+    .OUTPUTS
+    None.
+
+    .EXAMPLE
+    Write-ApplicationLog -Level ERROR -Value "Could not scan the folder"
+    #>
+    [CmdletBinding()]
     param (
         [Parameter()]
         [string]$Path = $DefaultLogPath,
 
-        [Parameter(Mandatory=$true)]
-        [ValidateSet('INFO','WARNING','ERROR')]
+        [Parameter(Mandatory = $true)]
+        [ValidateSet('INFO', 'WARNING', 'ERROR')]
         [string]$Level,
 
-        [Parameter(Mandatory=$true)]
+        [Parameter(Mandatory = $true)]
         [string]$Value
     )
 
@@ -40,11 +46,25 @@ function Write-ApplicationLog {
 }
 
 function Write-ApplicationLogInfo {
+    <#
+    .SYNOPSIS
+    Writes an INFO-level application log entry.
+
+    .PARAMETER Path
+    Optional log file path. Defaults to the application log.
+
+    .PARAMETER Value
+    Message text to write.
+
+    .EXAMPLE
+    Write-ApplicationLogInfo -Value "File scan started"
+    #>
+    [CmdletBinding()]
     param (
         [Parameter()]
         [string]$Path = $DefaultLogPath,
 
-        [Parameter(Mandatory=$true)]
+        [Parameter(Mandatory = $true)]
         [string]$Value
     )
 
@@ -52,11 +72,25 @@ function Write-ApplicationLogInfo {
 }
 
 function Write-ApplicationLogWarning {
+    <#
+    .SYNOPSIS
+    Writes a WARNING-level application log entry.
+
+    .PARAMETER Path
+    Optional log file path. Defaults to the application log.
+
+    .PARAMETER Value
+    Message text to write.
+
+    .EXAMPLE
+    Write-ApplicationLogWarning -Value "Unsupported extension was skipped"
+    #>
+    [CmdletBinding()]
     param (
         [Parameter()]
         [string]$Path = $DefaultLogPath,
 
-        [Parameter(Mandatory=$true)]
+        [Parameter(Mandatory = $true)]
         [string]$Value
     )
 
@@ -64,11 +98,25 @@ function Write-ApplicationLogWarning {
 }
 
 function Write-ApplicationLogError {
+    <#
+    .SYNOPSIS
+    Writes an ERROR-level application log entry.
+
+    .PARAMETER Path
+    Optional log file path. Defaults to the application log.
+
+    .PARAMETER Value
+    Message text to write.
+
+    .EXAMPLE
+    Write-ApplicationLogError -Value "File could not be opened"
+    #>
+    [CmdletBinding()]
     param (
         [Parameter()]
         [string]$Path = $DefaultLogPath,
 
-        [Parameter(Mandatory=$true)]
+        [Parameter(Mandatory = $true)]
         [string]$Value
     )
 
@@ -77,7 +125,7 @@ function Write-ApplicationLogError {
 
 function Initialize-LogFolder {
     param (
-        [Parameter(Mandatory=$true)]
+        [Parameter(Mandatory = $true)]
         [string]$Path
     )
 
@@ -96,7 +144,7 @@ function Initialize-LogFolder {
 
 function Initialize-LogFile {
     param (
-        [Parameter(Mandatory=$true)]
+        [Parameter(Mandatory = $true)]
         [string]$Path
     )
 

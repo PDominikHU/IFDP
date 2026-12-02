@@ -1,5 +1,24 @@
 Import-Module (Join-Path $PSScriptRoot "../Core/Logger.psm1")
-function New-FileReport {
+function Get-FileReport {
+    <#
+    .SYNOPSIS
+    Builds summary statistics from categorized file objects.
+
+    .DESCRIPTION
+    Calculates total file count and size, generation time, and file count and
+    size for each category. Returns the report as a PowerShell object.
+
+    .PARAMETER Files
+    One or more file objects with Length and Category properties.
+
+    .OUTPUTS
+    PSCustomObject with TotalFiles, TotalSize, GeneratedAt, and Categories properties.
+
+    .EXAMPLE
+    $files = Get-FileCategory -Files (Get-ScannedFile -Path "C:\Data")
+    Get-FileReport -Files $files
+    #>
+    [CmdletBinding()]
     param (
         [Parameter(Mandatory=$true)][object[]]$Files
     )
@@ -32,4 +51,4 @@ function New-FileReport {
     }
 }
 
-Export-ModuleMember -Function New-FileReport
+Export-ModuleMember -Function Get-FileReport

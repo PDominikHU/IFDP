@@ -1,3 +1,26 @@
+<#
+.SYNOPSIS
+Runs a selected file-processing operation.
+
+.DESCRIPTION
+Internal entry point invoked by Start.ps1. Supports previewing operations that
+write files by forwarding -WhatIf to the responsible command.
+
+.PARAMETER Path
+Directory to process.
+
+.PARAMETER Operation
+Operation to run: Scan, Categorize, FindDuplicates, Organize, Rollback, or Report.
+
+.PARAMETER Format
+Report format: JSON, CSV, or HTML. Defaults to JSON.
+
+.PARAMETER FileOutput
+Path where the report file is written. Defaults to report.json.
+
+.EXAMPLE
+.\src\Main.ps1 -Path .\data -Operation Report -Format JSON -FileOutput .\report.json
+#>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param (
     [Parameter(Mandatory=$true)][string]$Path,
@@ -76,41 +99,41 @@ if (-not (Test-ValidFolder -Path $Path)) {
 
 switch ($Operation) {
     'Scan' {
-        Get-Files -Path $Path
+        Get-ScannedFile -Path $Path
     }
 
     'Categorize' {
-        $ReturnValue = Get-Files -Path $Path
+        $ReturnValue = Get-ScannedFile -Path $Path
         if ($null -ne $ReturnValue) {
             Get-FileCategory -Files $ReturnValue
         }
     }
 
     'FindDuplicates' {
-        $ReturnValue = Get-Files -Path $Path
+        $ReturnValue = Get-ScannedFile -Path $Path
         if ($null -ne $ReturnValue) {
-            Find-DuplicateFiles -Files $ReturnValue
+            Find-DuplicateFile -Files $ReturnValue
         }
     }
 
     'Organize' {
-        $ReturnValue = Get-Files -Path $Path
+        $ReturnValue = Get-ScannedFile -Path $Path
         if ($null -ne $ReturnValue) {
             $CategoryReturn = Get-FileCategory -Files $ReturnValue
-            Move-OrganizedFiles -Files $CategoryReturn -Destination $Path -WhatIf:$WhatIfPreference
+            Move-OrganizedFile -Files $CategoryReturn -Destination $Path -WhatIf:$WhatIfPreference
         }
     }
 
     'Rollback' {
-        Undo-OrganizedFiles -Destination $Path -WhatIf:$WhatIfPreference
+        Undo-OrganizedFile -Destination $Path -WhatIf:$WhatIfPreference
     }
 
     'Report' {
-        $ReturnValue = Get-Files -Path $Path
+        $ReturnValue = Get-ScannedFile -Path $Path
         if ($null -ne $ReturnValue) {
             $CategoryReturn = Get-FileCategory -Files $ReturnValue
-            $ReportToExport = New-FileReport -Files $CategoryReturn
-            Export-FileReport -Report $ReportToExport -Format $Format -FileOutput $FileOutput
+            $ReportToExport = Get-FileReport -Files $CategoryReturn
+            Export-FileReport -Report $ReportToExport -Format $Format -FileOutput $FileOutput -WhatIf:$WhatIfPreference
         }
     }
 }

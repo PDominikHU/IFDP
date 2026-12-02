@@ -11,7 +11,29 @@ function Save-UndoHistory {
     Set-Content -LiteralPath $Path -Value $UndoJson -Encoding utf8 -ErrorAction Stop
 }
 
-function Move-OrganizedFiles {
+function Move-OrganizedFile {
+    <#
+    .SYNOPSIS
+    Moves files into category subdirectories.
+
+    .DESCRIPTION
+    Creates an Organized directory under Destination, then moves each input
+    file into a subdirectory named for its Category. Original and destination
+    paths are stored in Organized/.undo.json for later rollback. Existing target
+    files are skipped. Supports -WhatIf and -Confirm.
+
+    .PARAMETER Files
+    File objects with Name, FullName, and Category properties.
+
+    .PARAMETER Destination
+    Directory under which the Organized directory is created.
+
+    .OUTPUTS
+    None.
+
+    .EXAMPLE
+    Move-OrganizedFile -Files $categorizedFiles -Destination "C:\Data" -WhatIf
+    #>
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     param (
         [Parameter(Mandatory = $true)]
@@ -79,7 +101,26 @@ function Move-OrganizedFiles {
     }
 }
 
-function Undo-OrganizedFiles {
+function Undo-OrganizedFile {
+    <#
+    .SYNOPSIS
+    Restores files moved by Move-OrganizedFile.
+
+    .DESCRIPTION
+    Reads original and destination paths from Organized/.undo.json and processes
+    the entries in reverse order. Files are skipped if their original path is
+    occupied or the organized copy is missing. Empty category directories and
+    the history file are left in place. Supports -WhatIf and -Confirm.
+
+    .PARAMETER Destination
+    Directory containing the Organized directory and rollback history.
+
+    .OUTPUTS
+    None.
+
+    .EXAMPLE
+    Undo-OrganizedFile -Destination "C:\Data" -WhatIf
+    #>
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
     param (
         [Parameter(Mandatory = $true)]
@@ -139,4 +180,4 @@ function Undo-OrganizedFiles {
     }
 }
 
-Export-ModuleMember -Function Move-OrganizedFiles, Undo-OrganizedFiles
+Export-ModuleMember -Function Move-OrganizedFile, Undo-OrganizedFile
