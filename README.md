@@ -19,6 +19,7 @@ Scan = List all the files in the folder.
 Categorize = Assigns category to each file.
 FindDuplicates = Find duplicate files in the folder.
 Organize = Move the files into their category folder.
+Rollback = Restore files moved by Organize.
 Report = Creates a summary report of the files in the selected folder.
 
 Some examples:
@@ -29,8 +30,12 @@ Some examples:
 .\Start.ps1 -Path .\src -Operation FindDuplicates
 .\Start.ps1 -Path .\src -Operation Organize
 .\Start.ps1 -Path .\src -Operation Organize -WhatIf
+.\Start.ps1 -Path .\src -Operation Rollback -WhatIf
+.\Start.ps1 -Path .\src -Operation Rollback
 .\Start.ps1 -Path .\src -Operation Report
 ```
+
+`Organize` stores each original and organized file path in `Organized/.undo.json`. Run `Rollback` with the same folder path to restore the moved files. Empty category folders and the rollback history file remain. Rollback skips files if the original path is already occupied. Use `-WhatIf` to preview the restore.
 
 ## Config
 

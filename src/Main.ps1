@@ -2,7 +2,7 @@
 param (
     [Parameter(Mandatory=$true)][string]$Path,
     [Parameter(Mandatory=$true)]
-    [ValidateSet('Scan','Categorize','FindDuplicates','Organize','Report')]
+    [ValidateSet('Scan','Categorize','FindDuplicates','Organize','Rollback','Report')]
     [string]$Operation,
     [Parameter()]
     [ValidateSet('JSON','CSV','HTML')]
@@ -99,6 +99,10 @@ switch ($Operation) {
             $CategoryReturn = Get-FileCategory -Files $ReturnValue
             Move-OrganizedFiles -Files $CategoryReturn -Destination $Path -WhatIf:$WhatIfPreference
         }
+    }
+
+    'Rollback' {
+        Undo-OrganizedFiles -Destination $Path -WhatIf:$WhatIfPreference
     }
 
     'Report' {
